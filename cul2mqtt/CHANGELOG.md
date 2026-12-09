@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.36
+
+### Added
+
+- A **Communication** MQTT event entity for each discovered RF device, distinguishing sent commands from received value changes.
+- Non-retained communication messages containing the device address, field, value, previous value when known, and timestamp.
+- Separate repeat filtering for sent and received values, with baselines saved across clean app restarts.
+
+### Behaviour
+
+- Unchanged reports, periodic clock updates, RSSI and availability do not generate communication activity.
+- Sent means successfully written to the CUL; it does not confirm delivery to the thermostat.
+- Communication events belong to their own event entity, rather than the climate entity's Activity.
+- Existing MQTT topics, entity IDs, commands and configuration remain unchanged. Repeat filtering applies only to the new communication stream.
+- No blueprint or direct Home Assistant Activity API logging is included.
+
+### Upgrade notes
+
+- No configuration migration is required. New Communication entities are created through MQTT discovery.
+- Automated tests and lint pass; live validation in Home Assistant remains outstanding.
+
 ## 0.2.35
 
 ### Fixed
