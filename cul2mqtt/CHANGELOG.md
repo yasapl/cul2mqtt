@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.37
+
+- Add migration export for existing feature-branch installations. See the [migration guide on master](https://github.com/yasapl/cul2mqtt/blob/master/cul2mqtt/DOCS.md#migrate-between-app-installations). The runtime pin is unchanged so the old app can export without a runtime upgrade.
+
 ## 0.2.36
 
 ### Added

@@ -9,7 +9,7 @@ export default [
     js.configs.recommended,
     prettier,
     {
-        files: ['**/*.js'],
+        files: ['**/*.{js,mjs}'],
         languageOptions: {
             ecmaVersion: 2025,
             sourceType: 'module',

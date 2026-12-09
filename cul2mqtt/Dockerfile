@@ -3,7 +3,7 @@ FROM ghcr.io/home-assistant/base:latest
 ARG CUL2MQTT_REF=c4ed1dea488e71f149ab0b3ef2e2f1e3b6daae94
 
 LABEL \
-    io.hass.version="0.2.35" \
+    io.hass.version="0.2.37" \
     io.hass.type="app" \
     io.hass.arch="aarch64|amd64|armv7|armhf"
 
@@ -17,6 +17,7 @@ RUN git clone https://github.com/yasapl/cul2mqtt.git . \
     && npm ci --omit=dev --no-audit --no-fund
 
 COPY run.sh /run.sh
+COPY migrate.mjs /migrate.mjs
 
 RUN chmod a+x /run.sh
 
