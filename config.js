@@ -35,6 +35,25 @@ export const OPTIONS = {
         type: 'string',
         describe: 'FHT central code (4 hex digits) needed to send set/fht commands',
     },
+    'fs20-devices': {
+        type: 'string',
+        default: '[]',
+        describe: 'JSON array of explicit FS20 switch/light definitions (name, address, type)',
+    },
+    'fht8v-devices': {
+        type: 'string',
+        default: '[]',
+        describe: 'JSON array of physical FHT8V valve definitions (name, four-digit address)',
+    },
+    'fht8w-enabled': {
+        type: 'boolean',
+        default: false,
+        describe: 'expose an emulated FHT8W relay device that sends valve-position reports',
+    },
+    'fht8w-address': {
+        type: 'string',
+        describe: 'optional four-digit hexadecimal FHT8W-compatible report address (default: derived from fht-central)',
+    },
     'offline-detection': {
         type: 'boolean',
         describe: 'mark silent devices offline on <protocol>/<address>/online (see README)',
@@ -54,6 +73,11 @@ export const OPTIONS = {
         type: 'boolean',
         describe: 'additionally publish every raw culfw line on <name>/raw (not retained)',
         default: false,
+    },
+    'publish-events': {
+        type: 'boolean',
+        describe: 'publish every parsed field update on <name>/event/... (not retained)',
+        default: true,
     },
     'raw-set': {
         type: 'boolean',

@@ -12,11 +12,67 @@
 Built on the [cul](https://github.com/hobbyquaker/cul) library and
 [mqtt-interfaces-core](https://github.com/hobbyquaker/mqtt-interfaces-core).
 
-Upgrading from 0.1.x? Topics changed — see [CHANGELOG.md](CHANGELOG.md).
+This Home Assistant fork builds on Sebastian Raff’s excellent
+[original cul2mqtt project](https://github.com/hobbyquaker/cul2mqtt). The original project
+provides the CUL-to-MQTT bridge and discovery on which this app is built.
 
-## Getting started
+## What this fork adds
+
+- **Home Assistant app:** USB/serial and TCP CUL connections, automatic credentials when using
+  the Home Assistant MQTT service, and MQTT device discovery.
+- **FHT80b thermostats:** native climate controls for setpoint and auto/manual mode, valve
+  position, battery and window status, clock/date sensors and a manual **Sync time** button.
+  With an FHT central ID configured, a new thermostat missing mode or setpoint is initialized
+  once to manual mode and 16 °C.
+- **FS20 actuators:** configured switches and lights, optimistic state, five timer presets
+  with native timed-on commands, and a countdown.
+- **FHT8V and FHT8W:** pairing and position controls for physical FHT8V valves, plus optional
+  virtual FHT8W valve-position reports for driving a physical heat-demand relay.
+- **Diagnostics and MQTT monitoring:** six read-only CUL queries (firmware, uptime, FHT buffer
+  space, transmission credit, supported commands and CC1101 configuration), with a shared
+  **Last CUL query result** entity. Optional raw command controls, decoded MQTT updates and
+  app logs for outgoing commands are also available.
+
+See the [app configuration guide](cul2mqtt/DOCS.md) and [app release notes](cul2mqtt/CHANGELOG.md).
+
+## Install in Home Assistant
+
+1. Open **Settings → Apps → App Store → ⋮ → Repositories** and add
+   `https://github.com/yasapl/cul2mqtt`. This URL follows the default branch, `master`.
+2. Install **CUL2MQTT**. For USB/serial, set `serialport` and leave `host` empty.
+   For a network CUL, set `host` and, if needed, `port` (default: `2323`).
+3. Confirm Home Assistant’s MQTT integration uses the same broker as the app. The app uses
+   the Home Assistant MQTT service by default; set `mqtt_url` and credentials for an
+   external broker.
+4. Save the settings and start the app. Supported devices are discovered as their radio
+   messages arrive.
+
+## Move an existing HA installation to master
+
+If your App Store repository already uses the plain URL above, it follows `master`.
+Refresh the store and check the CUL2MQTT app version. If you added a URL ending in
+`#feature/fht-home-assistant`, Home Assistant treats the plain URL as a separate repository
+and installs a separate app. Settings and saved app data do not transfer automatically.
+
+1. Back up the existing CUL2MQTT app in Home Assistant. Copy its configuration and keep
+   a separate copy of any map file or TLS certificate stored in the app configuration directory.
+2. Add the plain repository URL and install the new CUL2MQTT entry. Copy your settings and
+   files to it. Keep the same MQTT broker, `instance_name`, `ha_prefix` and `fht_central`
+   so the bridge continues to use the same MQTT topics, discovery IDs and radio central ID.
+3. Stop the old app and turn off its **Start on boot** and **Watchdog** options if enabled.
+   Start the new app. Check its log, thermostat readings and any configured FS20 or FHT controls.
+   A fresh install has its own saved state, including timer settings and FHT initialization
+   markers; review the thermostat settings and reapply any saved timer durations if needed.
+4. Keep the old app stopped until you have verified the new one. To roll back, stop the new
+   app before restarting the old one. Once satisfied, uninstall the old copy and remove the
+   branch-pinned repository.
+
+## Getting started outside Home Assistant
 
 ### Install and run
+
+The npm command below installs the upstream package. To run this fork outside the HA app,
+use a checkout of this repository, run `npm ci`, and start it with `node index.js`.
 
 ```
 npm install -g cul2mqtt
@@ -39,11 +95,12 @@ raw traffic (`cul <` / `cul >`).
 | `--coc`, `--scc`                     | off                | device is a Busware COC / SCC on a Raspberry Pi                                  |
 | `--host`, `--port`                   | , `2323`           | CUNO / CUNO2 via telnet instead of a serial port                                 |
 | `-m, --map-file`                     |                    | JSON file with friendly item names (see below)                                   |
-| `--fht-central`                      |                    | FHT central code (4 hex digits), required for `cul/set/fht`                      |
+| `--fht-central`                      |                    | FHT central code (4 hex digits), required for FHT commands and time sync         |
 | `--offline-detection`                | on                 | mark silent devices offline on `cul/status/<protocol>/<address>/online`          |
 | `--learn-intervals`                  | on                 | widen offline timeouts from observed per-device message gaps                     |
 | `--state-dir`                        | `$STATE_DIRECTORY` | directory for persisted state (learned intervals); set by systemd                |
 | `--publish-raw`                      | off                | additionally publish every raw culfw line on `cul/raw`                           |
+| `--publish-events`                   | on                 | publish every parsed update on `cul/event/...` (not retained)                    |
 | `--raw-set`                          | off                | accept raw culfw commands on `cul/set/raw` (see below)                           |
 | `-u, --mqtt-url`                     | `mqtt://localhost` | broker URL, see [MQTT.js](https://github.com/mqttjs/MQTT.js#connect-using-a-url) |
 | `--mqtt-username`, `--mqtt-password` |                    | broker credentials                                                               |
@@ -228,8 +285,8 @@ mosquitto_pub -t cul/set/fs20/6C4802 -m '{"cmd": "on-for-timer", "time": 300}'
 
 ### `cul/set/fht/<device>/<command>`
 
-Sends an FHT command (`desired-temp`, `mode`, `day-temp`, `night-temp`, ... as in
-[culfw](http://culfw.de/commandref.html)); needs `--fht-central <code>`. The payload is the value,
+Sends an FHT command (`desired-temp` or `mode`); needs `--fht-central <code>`. The device is its
+four-digit hexadecimal RF address (as shown in the status topic). The payload is the value,
 alternatively JSON `{"cmd": "desired-temp", "value": 21.5}` on `cul/set/fht/<device>`.
 
 ```
@@ -242,6 +299,36 @@ With `--raw-set`, any culfw command line is written to the CUL (`F6C480011`, `X2
 an unrestricted RF transmitter — protect your broker with authentication/ACLs before enabling it.
 `--publish-raw` does the opposite: every line received from the CUL is published on `cul/raw`
 (not retained), useful for unsupported protocols.
+
+When `--raw-set` is enabled, the CUL bridge also exposes a **Raw CUL command** text entity and a
+**Send raw command** button through Home Assistant discovery. Enter a single command (up to 128
+characters) in the text entity, then press the button. The current text is saved under the
+configured state directory, when one is set, and restored after restart. The equivalent MQTT
+topics are `cul/set/raw/command` (set or clear the text) and `cul/set/raw/send` (payload `PRESS`).
+This is a convenience for the existing raw-send feature; direct publishing to `cul/set/raw`
+continues to work.
+
+The CUL bridge also provides fixed diagnostic buttons for firmware version, uptime, FHT buffer
+space, transmission credit, supported commands, and CC1101 configuration. Replies appear in one
+retained **Last CUL query result** text entity. These fixed read-only buttons do not require
+`--raw-set` or `--publish-raw`.
+
+The text entity displays up to 255 characters, Home Assistant's state length limit. Complete
+query results are logged at `info` level.
+
+### Processed event monitor
+
+`--publish-events` is on by default. Every parsed field update is also published as a non-retained
+JSON message on `cul/event/<protocol>/<address>/<field>` (or the mapped item name), for example
+`cul/event/fht/4d3f/measured_temp`. It contains `protocol`, `address`, `field`, `value`, optional
+`rssi`, and `received_at`. This is the MQTT equivalent of FHEM's Event Monitor; unlike `cul/raw`,
+it shows decoded updates rather than radio frames.
+
+The app log also records successfully transmitted commands at `info`, using lines such as
+`cul event sent fht/423c/desired_temp = 21`. FS20 timer sends include the effective radio duration;
+if a requested duration is rounded to a supported interval, the log shows both durations. These
+sent entries are log-only; the MQTT `event` topic continues to report received device updates. Set
+`log_level: debug` to additionally see the raw outgoing `cul >` line.
 
 ### `cul/maintenance/set/<command>`
 
@@ -265,8 +352,16 @@ _Connected_ diagnostic. Devices are announced as they show up on air (each addre
 once); availability follows `cul/connected` — and, with offline detection (the default), the
 per-device `online` item: a device that stops sending becomes _unavailable_ in HA on its own.
 
-FS20 is receive-only for the CUL, so actuators cannot be discovered and no switches are created
-automatically; an FS20 remote appears as a device with one sensor holding the last command.
+An FHT80b that reports `measured_temp` also announces a native MQTT climate entity. Its target
+temperature uses `cul/set/fht/<hex-address>/desired-temp`; HA's `auto` maps to FHT `AUTO`, while
+HA's `heat` maps to FHT `MANU`. The existing FHT80TF contact discovery remains a binary sensor.
+When a newly discovered FHT has temperature but is missing either its mode or target temperature,
+CUL2MQTT sets it once to manual mode and 16 °C, then persists that initialisation marker. Each FHT
+device also has a **Sync time** button. It sends date and time only when explicitly pressed; it is
+never run automatically.
+
+FS20 actuators do not report their state. Define them explicitly to create optimistic switches or
+lights. An FS20 remote can be discovered as a device with a sensor holding its last command.
 `--no-ha-discovery` disables discovery and removes all announcements on startup; `--ha-prefix`
 changes the discovery prefix.
 
