@@ -65,7 +65,7 @@
     ]
   },
   "dependencies": {
-    "cul": "^1.0.0",
+    "cul": "^1.0.1",
     "mqtt-interfaces-core": "^0.15.2"
   },
   "devDependencies": {
