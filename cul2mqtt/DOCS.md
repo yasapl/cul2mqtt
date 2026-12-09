@@ -29,6 +29,32 @@ must use that same broker for discovery to work.
 See [Move an existing HA installation to master](../README.md#move-an-existing-ha-installation-to-master)
 if you previously used the branch-pinned repository.
 
+## Migrate between app installations
+
+Use this when changing from the branch-pinned repository to the plain repository URL.
+Both app installations must support `migration_mode`. Back up the old app first. Use a
+fresh target; the importer will refuse to overwrite differing files. If you already ran
+the target and it created state, back up anything you need from it and reinstall only
+the target before importing.
+
+1. Stop the old app. Turn off its watchdog and start-on-boot settings, then set
+   `migration_mode: export` and start it once. It writes `/share/cul2mqtt-migration.json`
+   and exits without connecting to MQTT or the radio. Check its log for success.
+2. On the new app, leave watchdog and start on boot disabled, set
+   `migration_mode: import` and start it once. It checks for conflicting files, copies the
+   saved state and app configuration files, restores the options through Supervisor, and
+   exits without starting the bridge. Import sets `migration_mode` back to `off`.
+3. Check the log and installed options before starting the new app normally. Keep the old
+   app stopped. Verify devices and controls before removing the old installation. Set
+   watchdog and start-on-boot preferences on the new installation as desired.
+
+The bundle includes the app options (which preserve secret references but can include literal MQTT credentials),
+the known persisted CUL2MQTT state files and regular files in the app configuration
+directory. The bundle is created with owner-only permissions; keep it private and
+delete it from `/share` after verification. Supervisor-level settings and external files
+outside the app configuration directory are not copied. For rollback, stop the new
+app, set the old app's migration mode back to `off`, and restart the old app.
+
 ## Configuration
 
 Options are set in the app's **Configuration** page. Defaults are shown below.

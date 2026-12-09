@@ -1,5 +1,5 @@
 name: CUL2MQTT
-version: '0.2.37'
+version: '0.2.38'
 slug: cul2mqtt
 description: Bridge culfw CUL, COC, SCC, and CUNO radios to MQTT and Home Assistant discovery
 url: https://github.com/yasapl/cul2mqtt
@@ -15,7 +15,9 @@ services:
   - mqtt:want
 map:
   - addon_config:rw
+  - share:rw
 options:
+  migration_mode: 'off'
   serialport: /dev/ttyACM0
   host: ''
   port: 2323
@@ -47,6 +49,7 @@ options:
   raw_set: false
   map_file: ''
 schema:
+  migration_mode: list(off|export|import)
   serialport: str
   host: str
   port: port

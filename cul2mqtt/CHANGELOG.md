@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.38
+
+- Add one-time export and import for moving app options, configuration files and saved state between CUL2MQTT installations. Migration mode exits before connecting to MQTT or the radio.
+
 ## 0.2.37
 
 - Fix the app build so it includes the Communication MQTT event entities introduced in 0.2.36. The previous image still installed the 0.2.35 runtime.

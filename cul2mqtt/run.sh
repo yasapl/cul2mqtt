@@ -2,6 +2,11 @@
 
 set -euo pipefail
 
+MIGRATION_MODE="$(bashio::config 'migration_mode')"
+if [ "${MIGRATION_MODE}" != 'off' ]; then
+    exec node /migrate.mjs "${MIGRATION_MODE}"
+fi
+
 MQTT_URL="$(bashio::config 'mqtt_url')"
 MQTT_USERNAME="$(bashio::config 'mqtt_username')"
 MQTT_PASSWORD="$(bashio::config 'mqtt_password')"

@@ -56,18 +56,9 @@ Refresh the store and check the CUL2MQTT app version. If you added a URL ending 
 `#feature/fht-home-assistant`, Home Assistant treats the plain URL as a separate repository
 and installs a separate app. Settings and saved app data do not transfer automatically.
 
-1. Back up the existing CUL2MQTT app in Home Assistant. Copy its configuration and keep
-   a separate copy of any map file or TLS certificate stored in the app configuration directory.
-2. Add the plain repository URL and install the new CUL2MQTT entry. Copy your settings and
-   files to it. Keep the same MQTT broker, `instance_name`, `ha_prefix` and `fht_central`
-   so the bridge continues to use the same MQTT topics, discovery IDs and radio central ID.
-3. Stop the old app and turn off its **Start on boot** and **Watchdog** options if enabled.
-   Start the new app. Check its log, thermostat readings and any configured FS20 or FHT controls.
-   A fresh install has its own saved state, including timer settings and FHT initialization
-   markers; review the thermostat settings and reapply any saved timer durations if needed.
-4. Keep the old app stopped until you have verified the new one. To roll back, stop the new
-   app before restarting the old one. Once satisfied, uninstall the old copy and remove the
-   branch-pinned repository.
+Use the [migration mode](cul2mqtt/DOCS.md#migrate-between-app-installations) to move app
+options, configuration files and saved state. Back up the old app and keep it installed
+until the new app is verified.
 
 ## Getting started outside Home Assistant
 
