@@ -1,9 +1,10 @@
 FROM ghcr.io/home-assistant/base:latest
 
-ARG CUL2MQTT_REF=c4ed1dea488e71f149ab0b3ef2e2f1e3b6daae94
+# Pin the runtime commit for this app release. Update the pin and version label together.
+ARG CUL2MQTT_REF=9d805e0078c3129449c7e5bb5a42962452889f77
 
 LABEL \
-    io.hass.version="0.2.35" \
+    io.hass.version="0.2.37" \
     io.hass.type="app" \
     io.hass.arch="aarch64|amd64|armv7|armhf"
 

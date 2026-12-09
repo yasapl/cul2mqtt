@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.37
+
+- Fix the app build so it includes the Communication MQTT event entities introduced in 0.2.36. The previous image still installed the 0.2.35 runtime.
+- Update the bundled `cul` library to 1.0.1 so TCM97001 frames with an a-culfw debug suffix can be decoded.
+- No configuration changes are required when updating an existing installation from the same repository URL.
+
 ## 0.2.36
 
 ### Added
