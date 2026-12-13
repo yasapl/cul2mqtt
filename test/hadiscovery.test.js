@@ -156,8 +156,8 @@ describe('discoveryModel', () => {
         assert.equal(climate.mode_cmd_t, 'cul/set/fht/4d3f/mode');
         assert.deepEqual(climate.modes, ['auto', 'heat']);
         assert.equal(climate.initial, 16);
-        assert.equal(climate.min_temp, 10);
-        assert.equal(climate.max_temp, 30);
+        assert.equal(climate.min_temp, 5.5);
+        assert.equal(climate.max_temp, 30.5);
         assert.equal(climate.precision, 0.5);
         assert.equal(climate.temp_unit, 'C');
         assert.equal(dev.components.measured_temp.dev_cla, 'temperature');
@@ -386,6 +386,20 @@ describe('discoveryModel', () => {
         });
         assert.equal(plain.availability[1].avty_tpl, undefined);
         assert.equal(plain.availability[1].val_tpl, "{{ 'online' if value == '1' else 'offline' }}");
+    });
+
+    test('FHT80b keeps the fork climate ID and hex command topics with the expanded setpoint range', () => {
+        const items = new Map([
+            ['office/measured_temp', {val: 22.3, raw: 'fht/4d3f/measured_temp'}],
+            ['office/desired_temp', {val: 21, raw: 'fht/4d3f/desired_temp'}],
+        ]);
+        const [, device] = discoveryModel({name: 'bridge', items});
+        const climate = device.components.climate;
+        assert.equal(climate.uniq_id, `${device.id}_climate`);
+        assert.equal(climate.temp_stat_t, 'bridge/status/office/desired_temp');
+        assert.equal(climate.temp_cmd_t, 'bridge/set/fht/4d3f/desired-temp');
+        assert.equal(climate.mode_cmd_t, 'bridge/set/fht/4d3f/mode');
+        assert.deepEqual([climate.min_temp, climate.max_temp, climate.temp_step], [5.5, 30.5, 0.5]);
     });
 
     test('splitItem / uidFor', () => {

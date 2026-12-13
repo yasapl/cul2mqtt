@@ -28,7 +28,8 @@ major release.
 - `lib/items.js` — pure: parsed cul message → items; map file lookup. Extend `SKIP` / special cases
   here when a protocol publishes garbage.
 - `lib/commands.js` — pure: `set/<parts>` + payload → cul command (FS20, FHT, raw).
-- `lib/hadiscovery.js` — entity map from the seen items; `FIELDS` holds device classes/units.
+- `lib/hadiscovery.js` — entity map from the seen items; `FIELDS` holds device classes/units; the FHT80b climate entity.
+- `lib/fht.js` — FHT helpers: the measured temperature from the low/high frames (stateful, keyed by address), ELV addresses, retained-status restore.
 - `lib/install.js` — core installer with `SupplementaryGroups=dialout`.
 - `config.js` — adapter options on top of the core `parseConfig()`; env prefix `CUL2MQTT_`.
 - `test/` — node:test unit tests for every `lib/` module (`npm test`).
@@ -52,3 +53,8 @@ major release.
 - `itemsFor()` is generic over the parser output; new protocols may publish meta fields until
   added to `SKIP`. `data.error` (parse failure) and `unknown: true` (no parser) messages are dropped.
 - Nothing in the set path is verified on hardware yet except what the `cul` README documents.
+
+## Roadmap
+
+The roadmap — items, decisions (U-n) and the open tasks — is kept in the maintainer's agents repository,
+checked out next to this one as `../she-agent/roadmap-items/cul2mqtt/`. It is not part of this repository.

@@ -6,9 +6,11 @@ import Cul from 'cul';
 import {createAdapter, createLogger, runDiscovery, autoAddress} from 'mqtt-interfaces-core';
 import config from './config.js';
 import pkg from './package.json' with {type: 'json'};
-import {fhtClockItems, fhtClockItemsFromValue, fhtMeasuredTemperature, itemsFor, mapItem} from './lib/items.js';
+import {fhtClockItems, fhtClockItemsFromValue, itemsFor, mapItem} from './lib/items.js';
 import {commandFor} from './lib/commands.js';
 import {fhtCommand, fhtRawCommand} from './lib/fht-command.js';
+import {fhtMeasuredTemperature, retainedFhtItem} from './lib/fht.js';
+import {testDeviceFilter} from './lib/device-filter.js';
 import {
     defaultFht8wAddress,
     fht8vPairCommand,
@@ -155,6 +157,8 @@ let discoveryTimer = null;
 let cul = null;
 let lastError = null;
 let fhtCentralConfigured = false;
+const testDevices = process.env.CUL2MQTT_TEST_DEVICES;
+const allowsTestDevice = testDeviceFilter(testDevices);
 const fhtMeasurementParts = new Map();
 const fhtClockParts = new Map();
 const clearedNormalizedDiscoveryIds = new Set();
@@ -193,7 +197,7 @@ function clearLegacyDiscoveryTopics(devices) {
 function restoreFhtStatus(parts, payload) {
     const [rawAddress, field] = parts;
     const address = String(rawAddress || '').toLowerCase();
-    if (!/^[0-9A-F]{4}$/i.test(address || '') || !field) return;
+    if (!/^[0-9a-f]{4}$/.test(address) || !field || !allowsTestDevice('fht', address)) return;
     const rawItem = `fht/${address}/${field}`;
     const value = payload && typeof payload === 'object' && Object.hasOwn(payload, 'val') ? payload.val : payload;
     if (value === undefined || value === null || value === '') return;
@@ -233,14 +237,17 @@ const adapter = createAdapter({
         clearLegacyDiscoveryTopics(devices);
         return devices;
     },
-    subscriptions: {
-        'status/fht/+/+': (parts, value) => restoreFhtStatus(parts, value),
+    listen: {
+        [`${config.name}/status/#`]: (topic, value, _raw, packet) => {
+            if (!packet.retain) return;
+            const item = topic.slice(config.name.length + '/status/'.length);
+            const raw = retainedFhtItem(item, map) || (/^fht\/[0-9a-f]{4}\/[^/]+$/i.test(item) ? item : undefined);
+            if (raw) restoreFhtStatus(raw.split('/').slice(1), value);
+        },
+        ...(config.haDiscovery && {
+            [`${config.haPrefix}/device/+/config`]: clearObsoleteFhtDiscovery,
+        }),
     },
-    listen: config.haDiscovery
-        ? {
-              [`${config.haPrefix}/device/+/config`]: clearObsoleteFhtDiscovery,
-          }
-        : {},
     onSet: handleSet,
     onShutdown: () => {
         clearInterval(offlineTimer);
@@ -929,7 +936,7 @@ async function handleSet(parts, value, topic) {
         return sendFs20(command);
     }
     if (String(parts[0]).toLowerCase() === 'fht' && parts.length === 3 && parts[2] === 'sync-time') {
-        await syncFhtTime(parts[1]);
+        if (allowsTestDevice('fht', parts[1])) await syncFhtTime(parts[1]);
         return;
     }
     let command;
@@ -946,6 +953,9 @@ async function handleSet(parts, value, topic) {
         case 'fs20':
             return sendFs20(command);
         case 'fht':
+            if (!allowsTestDevice('fht', command.device)) {
+                throw new Error('FHT address is outside the test device list');
+            }
             if (!config.fhtCentral) {
                 throw new Error('set/fht needs --fht-central');
             }
@@ -1169,7 +1179,7 @@ function connect() {
                 log.warn('invalid --fht-central; expected 4 hexadecimal digits');
             } else {
                 try {
-                    await cul.write(`T01${central}`);
+                    await cul.fhtSetup(central);
                     fhtCentralConfigured = true;
                     log.debug('cul > FHT central configured');
                 } catch (err) {
@@ -1188,6 +1198,7 @@ function connect() {
     cul.on('data', onData);
 
     cul.on('close', () => {
+        fhtMeasurementParts.clear();
         fht8wReporter?.stop();
         fhtCentralConfigured = false;
         if (adapter.shuttingDown) {
@@ -1227,6 +1238,7 @@ function onData(raw, obj) {
         log.debug('cul no parser for', obj.protocol, raw);
         return;
     }
+    if (!allowsTestDevice(obj.protocol, obj.address)) return;
     const items = itemsFor(obj);
     const measuredTemperature = fhtMeasuredTemperature(obj, fhtMeasurementParts);
     if (measuredTemperature) items.push(measuredTemperature);
@@ -1280,7 +1292,7 @@ function onData(raw, obj) {
             publishOnline(device, true);
         }
     }
-    if (String(obj.protocol).toUpperCase() === 'FHT') {
+    if (testDevices === undefined && String(obj.protocol).toUpperCase() === 'FHT') {
         const address = String(obj.address).toUpperCase();
         if (hasFhtField(address, 'measured_temp')) {
             if (fhtInitialized.has(address)) {

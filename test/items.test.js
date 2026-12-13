@@ -1,7 +1,8 @@
 import {test, describe} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {fhtClockItemsFromValue, fhtMeasuredTemperature, itemsFor, mapItem, snakeCase} from '../lib/items.js';
+import {fhtClockItemsFromValue, itemsFor, mapItem, snakeCase} from '../lib/items.js';
+import {fhtMeasuredTemperature} from '../lib/fht.js';
 
 describe('itemsFor', () => {
     test('FS20 command is a non-retained event, rssi retained', () => {
@@ -201,7 +202,7 @@ describe('fhtMeasuredTemperature', () => {
             ),
             {item: 'fht/423d/measured_temp', val: 23.2, retain: true},
         );
-        assert.deepEqual([...parts.keys()], ['423d']);
+        assert.equal(parts.size, 0);
     });
 });
 
