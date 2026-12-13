@@ -1,13 +1,14 @@
-name: CUL2MQTT
-version: '0.2.38'
-slug: cul2mqtt
-description: Bridge culfw CUL, COC, SCC, and CUNO radios to MQTT and Home Assistant discovery
-url: https://github.com/yasapl/cul2mqtt
+name: CUL2MQTT Upstream Test
+version: '0.1.0'
+slug: cul2mqtt_upstream_test
+description: Isolated app for testing the upstream CUL2MQTT merge
+url: https://github.com/yasapl/cul2mqtt/tree/upstream-integration-test/cul2mqtt-test
 arch:
   - aarch64
   - amd64
   - armv7
   - armhf
+boot: manual_only
 init: false
 uart: true
 udev: true
@@ -15,9 +16,7 @@ services:
   - mqtt:want
 map:
   - addon_config:rw
-  - share:rw
 options:
-  migration_mode: 'off'
   serialport: /dev/ttyACM0
   host: ''
   port: 2323
@@ -30,7 +29,7 @@ options:
   fht8v_devices: []
   fht8w_enabled: false
   fht8w_address: ''
-  instance_name: cul
+  test_devices: ''
   mqtt_url: ''
   mqtt_username: ''
   mqtt_password: ''
@@ -49,7 +48,6 @@ options:
   raw_set: false
   map_file: ''
 schema:
-  migration_mode: list(off|export|import)
   serialport: str
   host: str
   port: port
@@ -68,7 +66,7 @@ schema:
       address: match(^[0-9A-Fa-f]{4}$)
   fht8w_enabled: bool
   fht8w_address: str
-  instance_name: str
+  test_devices: str
   mqtt_url: str?
   mqtt_username: str?
   mqtt_password: password?
